@@ -3378,6 +3378,13 @@ func (h *Handler) buildClaimedTaskResponse(r *http.Request, task *db.AgentTaskQu
 		}
 		projectCtx.applyTo(&resp)
 		resp.ProjectWorkflow = projectWorkflow
+		var fixedWorkdir string
+		if projectCtx.ProjectID != "" && !task.IsLeaderTask && !task.SquadID.Valid && !task.AutopilotRunID.Valid {
+			fixedWorkdir, failure = h.applyClaimProjectAgentWorkdir(r, &resp, task, runtime, issue.WorkspaceID, issue.ProjectID)
+			if failure != nil {
+				return resp, deliveredCommentIDs, issueSnapshot, agentSkillCount, builtinSkillCount, failure
+			}
+		}
 
 		// Load every planned input as one chronological, de-duplicated set.
 		// The trigger is included here so the delivery receipt can only contain
@@ -3632,6 +3639,9 @@ func (h *Handler) buildClaimedTaskResponse(r *http.Request, task *db.AgentTaskQu
 			// parent's workdir, never its session. A force_fresh task with no
 			// retry lineage still resumes nothing.
 			applyFreshSessionRetryWorkdir(*task, &resp, requestHasClientCapability(r, protocol.DaemonCapabilityCheckoutKeepsWorkV1))
+		}
+		if clearProjectAgentWorkdirResume(&resp, fixedWorkdir) {
+			resumeAnchor = nil
 		}
 
 		// MUL-8218: a comment edit cancels the affected run and retriggers from
@@ -4119,7 +4129,8 @@ func (h *Handler) buildClaimedTaskResponse(r *http.Request, task *db.AgentTaskQu
 					quickCreateProjectID = parsed
 				}
 			}
-			projectCtx, projectErr := h.resolveClaimProjectContext(r.Context(), quickCreateProjectID, parseUUID(qc.WorkspaceID))
+			quickCreateWorkspaceID := parseUUID(qc.WorkspaceID)
+			projectCtx, projectErr := h.resolveClaimProjectContext(r.Context(), quickCreateProjectID, quickCreateWorkspaceID)
 			if projectErr != nil {
 				slog.Error("quick-create claim: load project context failed; preserving task for redelivery",
 					"task_id", uuidToString(task.ID),
@@ -4132,6 +4143,11 @@ func (h *Handler) buildClaimedTaskResponse(r *http.Request, task *db.AgentTaskQu
 				}
 			}
 			projectCtx.applyTo(&resp)
+			if projectCtx.ProjectID != "" && qc.SquadID == "" {
+				if _, failure := h.applyClaimProjectAgentWorkdir(r, &resp, task, runtime, quickCreateWorkspaceID, quickCreateProjectID); failure != nil {
+					return resp, deliveredCommentIDs, issueSnapshot, agentSkillCount, builtinSkillCount, failure
+				}
+			}
 
 			// Parent-issue resolution for quick-create tasks opened from
 			// "Add sub issue". The handler already verified workspace
