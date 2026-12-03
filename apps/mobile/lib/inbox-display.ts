@@ -44,6 +44,9 @@ export function getAutopilotQuotaBody(item: InboxItem): string | null {
  * facts to write it and as the server sent it otherwise.
  */
 export function getInboxNoticeBody(item: InboxItem): string | null {
+  if (item.type === "quick_create_pending") {
+    return singleLine(item.details?.original_prompt) || item.body;
+  }
   if (item.type === "project_owner_joined" && item.details?.joined_by) {
     return i18n.t("inbox:body.project_owner_joined", {
       name: item.details.joined_by,
@@ -77,6 +80,11 @@ export function stripQuickCreatePrefix(
   return normalized.replace(/^Created\s+[A-Z][A-Z0-9]*-\d+:\s*/i, "").trim();
 }
 
+/** The synthesized quick-create placeholder has no inbox_item behind it. */
+export function isQuickCreatePendingItem(item: Pick<InboxItem, "type">): boolean {
+  return item.type === "quick_create_pending";
+}
+
 export function getInboxDisplayTitle(item: InboxItem): string {
   const details = item.details ?? {};
   // Resolve system-notice titles through the selected UI locale. Mirror
@@ -106,7 +114,8 @@ export function isInboxNotice(type: InboxItem["type"]): boolean {
   return (
     type === "autopilot_quota_exceeded" ||
     type === "autopilot_paused" ||
-    type === "project_owner_joined"
+    type === "project_owner_joined" ||
+    type === "quick_create_pending"
   );
 }
 

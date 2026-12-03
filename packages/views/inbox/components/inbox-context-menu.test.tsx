@@ -236,6 +236,19 @@ describe("inbox row context menu", () => {
 
     expect(screen.queryByText("Open in new tab")).toBeNull();
   });
+
+  it("offers no actions on the synthesized pending row", async () => {
+    const { row } = renderRow({
+      entry: item({ id: "task-1", type: "quick_create_pending", issue_id: null }),
+    });
+
+    const event = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
+    row.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(screen.queryByText("Archive")).toBeNull();
+    expect(screen.queryByText("Mark as unread")).toBeNull();
+  });
 });
 
 // A touch pointer has neither hover nor right-click, so the row's compact menu
@@ -291,6 +304,11 @@ describe("inbox row compact menu", () => {
       undefined,
       { activate: true },
     );
+  });
+
+  it("hides the compact menu trigger on the synthesized pending row", () => {
+    renderRow({ entry: item({ type: "quick_create_pending", issue_id: null }) });
+    expect(screen.queryByRole("button", { name: "Notification actions" })).toBeNull();
   });
 
   it("does not select the row when the menu opens", () => {

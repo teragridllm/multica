@@ -50,6 +50,18 @@ describe("keepOpenInboxRow", () => {
     expect(kept).toEqual({ key: "b", item: B, reason: "archived" });
   });
 
+  it("drops a pending quick-create row instead of keeping a phantom archived one", () => {
+    const pending = item("pending", { type: "quick_create_pending", issue_id: null });
+    const { rows, kept } = keepOpenInboxRow([A], [A], {
+      key: pending.id,
+      item: pending,
+      index: 0,
+      filters: FILTERS,
+    }, pending.id, FILTERS, { now: NOW });
+    expect(rows).toEqual([A]);
+    expect(kept).toBeNull();
+  });
+
   it("says a row snoozed elsewhere is snoozed, as it is now", () => {
     const snoozed = { ...B, snoozed_until: "2026-11-17T09:00:00Z" };
     const { kept } = keepOpenInboxRow([A, C], [A, snoozed, C], held(B, 1), "b", FILTERS, { now: NOW });

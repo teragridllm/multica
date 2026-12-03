@@ -29,6 +29,9 @@ export type InboxItemType =
   // quick_create_failed because it must NOT be rendered with failure framing:
   // the issue may actually have been created.
   | "quick_create_unconfirmed"
+  // Read-time placeholder for a quick-create task still in flight. The server
+  // synthesizes it from agent_task_queue; no inbox_item row carries it.
+  | "quick_create_pending"
   // System notifications are intentionally issue-less. Keep them in the
   // same Inbox model so read/archive/realtime behavior remains consistent.
   | "autopilot_paused"

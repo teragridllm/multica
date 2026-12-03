@@ -6,6 +6,7 @@ import type { InboxItem } from "@multica/core/types";
 import type { RowActionItem } from "../../common/row-actions-menu";
 import { useIntentNavigate } from "../../navigation";
 import { useT } from "../../i18n";
+import { isQuickCreatePendingItem } from "./inbox-display";
 import type { InboxView } from "./inbox-view";
 
 /** Row-level actions the menus invoke, all keyed by inbox item id. */
@@ -47,6 +48,9 @@ export function useInboxItemActions(
   const slug = useWorkspaceSlug();
   const intentNavigate = useIntentNavigate();
   if (!actions) return [];
+  // The synthesized placeholder has no inbox_item behind it, so archive,
+  // read, and delete would target a task id. It offers no row actions.
+  if (isQuickCreatePendingItem(item)) return [];
 
   const issueHref =
     slug && item.issue_id

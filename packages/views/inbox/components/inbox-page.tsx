@@ -115,6 +115,7 @@ import {
   getInboxDisplayTitle,
   isAutopilotQuotaNotice,
   isQuickCreateOutcome,
+  isQuickCreatePendingItem,
   resolveDetailItem,
 } from "./inbox-display";
 import { AutopilotQuotaNotice } from "./autopilot-quota-notice";
@@ -459,6 +460,7 @@ export function InboxPage() {
     }
     const justOpened = openedItemIdRef.current !== selectedId;
     openedItemIdRef.current = selectedId;
+    if (selected && isQuickCreatePendingItem(selected)) return;
     if (!justOpened && selectedRead) return;
     if (manualUnreadIdRef.current === selectedId) return;
     if (filters.unreadOnly) {
@@ -647,9 +649,10 @@ export function InboxPage() {
   // Keep the listener stable while using the latest selected-item action.
   const actionOnSelectedRef = useRef<(() => void) | null>(null);
   useEffect(() => {
-    actionOnSelectedRef.current = selected
-      ? () => (isArchivedView ? handleUnarchive(selected.id) : handleArchive(selected.id))
-      : null;
+    actionOnSelectedRef.current =
+      selected && !isQuickCreatePendingItem(selected)
+        ? () => (isArchivedView ? handleUnarchive(selected.id) : handleArchive(selected.id))
+        : null;
   });
 
   useEffect(() => {
@@ -681,12 +684,16 @@ export function InboxPage() {
   };
 
   const handleArchiveAll = () =>
-    archiveBatch(() => archiveAllMutation.mutateAsync(), () => true, t(($) => $.errors.archive_all_failed));
+    archiveBatch(
+      () => archiveAllMutation.mutateAsync(),
+      (item) => !isQuickCreatePendingItem(item),
+      t(($) => $.errors.archive_all_failed),
+    );
 
   const handleArchiveAllRead = () =>
     archiveBatch(
       () => archiveAllReadMutation.mutateAsync(),
-      (item) => item.read === true,
+      (item) => item.read === true && !isQuickCreatePendingItem(item),
       t(($) => $.errors.archive_all_read_failed),
     );
 
@@ -706,7 +713,8 @@ export function InboxPage() {
       handleArchiveAllRead,
     };
   });
-  const commandBarItem = isArchivedView ? null : selected;
+  const commandBarItem =
+    isArchivedView || (selected && isQuickCreatePendingItem(selected)) ? null : selected;
   useRegisterCommandBarContext(
     useMemo(
       () => ({
@@ -1047,7 +1055,8 @@ export function InboxPage() {
           chatSessionId={detailItem.details.chat_session_id}
         />
       )}
-      {isQuickCreateOutcome(detailItem.type) && detailItem.details?.original_prompt && (
+      {(isQuickCreateOutcome(detailItem.type) || isQuickCreatePendingItem(detailItem)) &&
+        detailItem.details?.original_prompt && (
         <div className="mt-4 rounded-md border bg-muted/40 p-3">
           <p className="text-caption font-medium text-muted-foreground">
             {t(($) => $.detail.original_input)}
@@ -1055,7 +1064,8 @@ export function InboxPage() {
           <p className="mt-1 whitespace-pre-wrap text-body">{detailItem.details.original_prompt}</p>
         </div>
       )}
-      <div className="mt-4 flex gap-2">
+      {!isQuickCreatePendingItem(detailItem) && (
+        <div className="mt-4 flex gap-2">
         {detailItem.type === "project_owner_joined" && detailItem.details?.project_id && (
           <Button
             size="sm"
@@ -1114,36 +1124,39 @@ export function InboxPage() {
         )}
         {/* Mirrors the row action: the button always reverses the view the
             item is being read in. */}
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              isArchivedView ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleUnarchive(detailItem.id)}
-                >
-                  <ArchiveRestore className="mr-1.5 h-3.5 w-3.5" />
-                  {t(($) => $.detail.unarchive)}
-                </Button>
-              ) : (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleArchive(detailItem.id)}
-                >
-                  <Archive className="mr-1.5 h-3.5 w-3.5" />
-                  {t(($) => $.detail.archive)}
-                </Button>
-              )
-            }
-          />
-          <TooltipContent side="bottom">
-            {isArchivedView ? t(($) => $.detail.unarchive) : t(($) => $.detail.archive)}
-            <ActionShortcutKeycaps action="archiveInboxItem" />
-          </TooltipContent>
-        </Tooltip>
-      </div>
+        {!isQuickCreatePendingItem(detailItem) && (
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                isArchivedView ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleUnarchive(detailItem.id)}
+                  >
+                    <ArchiveRestore className="mr-1.5 h-3.5 w-3.5" />
+                    {t(($) => $.detail.unarchive)}
+                  </Button>
+                ) : (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleArchive(detailItem.id)}
+                  >
+                    <Archive className="mr-1.5 h-3.5 w-3.5" />
+                    {t(($) => $.detail.archive)}
+                  </Button>
+                )
+              }
+            />
+            <TooltipContent side="bottom">
+              {isArchivedView ? t(($) => $.detail.unarchive) : t(($) => $.detail.archive)}
+              <ActionShortcutKeycaps action="archiveInboxItem" />
+            </TooltipContent>
+          </Tooltip>
+        )}
+        </div>
+      )}
     </div>
     </>
   ) : null;

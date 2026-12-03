@@ -5,6 +5,11 @@ function singleLine(value: string | null | undefined): string {
   return (value ?? "").replace(/\s+/g, " ").trim();
 }
 
+/** The synthesized quick-create placeholder has no inbox_item behind it. */
+export function isQuickCreatePendingItem(item: Pick<InboxItem, "type">): boolean {
+  return item.type === "quick_create_pending";
+}
+
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }

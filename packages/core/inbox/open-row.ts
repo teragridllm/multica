@@ -54,6 +54,10 @@ export function keepOpenInboxRow(
 ): { rows: InboxItem[]; kept: KeptInboxRow | null } {
   if (!openKey || !held || held.key !== openKey) return { rows, kept: null };
   if (rows.some((row) => inboxRowKey(row) === openKey)) return { rows, kept: null };
+  // A synthesized quick-create placeholder is not a notification: when it
+  // leaves the list the task finished, so drop it instead of keeping a phantom
+  // "archived" row whose Undo would target a task id.
+  if (held.item.type === "quick_create_pending") return { rows, kept: null };
   const group = notifications.filter((item) => inboxRowKey(item) === openKey);
   const snooze =
     group.length === 0

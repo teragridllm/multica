@@ -404,6 +404,26 @@ describe("InboxSection", () => {
     expect(state.archive).toHaveBeenCalledWith("n1");
   });
 
+  it("offers no archive affordance on the quick-create pending row", async () => {
+    renderSection([
+      item({
+        id: "task-1",
+        type: "quick_create_pending",
+        issue_id: null,
+        read: true,
+        title: "Build a game",
+      }),
+    ]);
+
+    expect(within(rows()[0]!).queryByRole("button", { name: "Archive" })).toBeNull();
+
+    fireEvent.mouseEnter(rows()[0]!.firstElementChild!);
+    const title = await screen.findByText("Build a game", { selector: "[data-inbox-card] p" }, { timeout: 2000 });
+    const card = within(title.closest<HTMLElement>("[data-inbox-card]")!);
+    expect(card.queryByRole("button", { name: "Archive" })).toBeNull();
+    expect(card.queryByRole("button", { name: "Snooze" })).toBeNull();
+  });
+
   it("opens the next row once the open one is archived from its row, and stays put for any other", () => {
     const { nav } = renderSection(
       [

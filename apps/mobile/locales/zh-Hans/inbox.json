@@ -64,6 +64,7 @@
     "quick_create_done": "快速创建完成",
     "quick_create_failed": "快速创建失败",
     "quick_create_unconfirmed": "快速创建需要确认",
+    "quick_create_pending": "正在创建",
     "autopilot_paused": "自动化已暂停",
     "children_done": "子任务已全部结束",
     "project_owner_joined": "所有者加入了项目",

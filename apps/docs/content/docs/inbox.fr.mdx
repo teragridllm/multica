@@ -27,7 +27,7 @@ Les notifications courantes incluent :
 - une tâche ou un commentaire que vous avez créé reçoit une réaction ;
 - une exécution d'agent échoue sur une tâche à laquelle vous êtes abonné ;
 - une tâche est créée dans un projet que vous suivez ;
-- [la création d'une tâche via un agent](/issues#créer-avec-un-agent) aboutit ou échoue ;
+- [la création d'une tâche via un agent](/issues#créer-avec-un-agent) affiche une ligne « Création… » en lecture seule pendant l'exécution, puis aboutit ou échoue ;
 - une automatisation à laquelle vous êtes abonné crée une nouvelle tâche, ou est mise en pause après des échecs consécutifs.
 
 Vos propres actions ne vous notifient pas. Plusieurs notifications sur la même tâche sont fusionnées en une seule ligne ; ouvrez-la pour voir les changements récents de la tâche.
@@ -75,6 +75,8 @@ Les deux filtres sont facultatifs et s'appliquent localement après récupérati
 ## Traiter les notifications
 
 Cliquez sur une ligne pour ouvrir sa tâche au commentaire ou à la demande d'application dont parle la notification. La ligne reste en surbrillance tant que la tâche est ouverte, et un nouveau clic vous ramène à cet endroit. Ouvrir la tâche marque la notification comme lue, et la ligne reste dans la liste. Les notifications sans tâche, comme les mises en pause d'automatisation et les résultats de création rapide, s'ouvrent sur la page Boîte de réception.
+
+Pendant qu'une création rapide est en cours, la boîte de réception affiche une ligne « Création… » en lecture seule, qui disparaît dès que la tâche est créée.
 
 <InboxDemo />
 

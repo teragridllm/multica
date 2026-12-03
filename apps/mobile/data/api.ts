@@ -501,7 +501,7 @@ class ApiClient {
 
   // --- Inbox ---
   async listInbox(opts?: { signal?: AbortSignal }): Promise<InboxItem[]> {
-    const raw = await this.fetch<unknown>("/api/inbox", {
+    const raw = await this.fetch<unknown>("/api/inbox?include_pending_quick_create=1", {
       signal: opts?.signal,
     });
     return parseWithFallback(raw, InboxListSchema, EMPTY_INBOX_LIST, {

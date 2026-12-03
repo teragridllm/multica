@@ -40,7 +40,12 @@ import { useActorName } from "@multica/core/workspace/hooks";
 import { AppLink, useNavigation } from "../../navigation";
 import { useT } from "../../i18n";
 import { INBOX_TYPE_ICONS } from "../../inbox/components/inbox-filter-options";
-import { getInboxDisplayTitle, inboxRowHref, isAutopilotQuotaNotice } from "../../inbox/components/inbox-display";
+import {
+  getInboxDisplayTitle,
+  inboxRowHref,
+  isAutopilotQuotaNotice,
+  isQuickCreatePendingItem,
+} from "../../inbox/components/inbox-display";
 import { ARCHIVED_VIEW_PARAM } from "../../inbox/components/inbox-view";
 import { ActorAvatar } from "../../common/actor-avatar";
 import { InboxDetailLabel, useTypeLabels } from "../../inbox/components/inbox-detail-label";
@@ -222,10 +227,14 @@ export function InboxSection({
               kept={list.kept?.item.id === item.id ? keptText.line(list.kept) : null}
               settled={list.kept?.item.id === item.id && list.kept.reason !== "filtered"}
               updatesWhileSnoozed={item.issue_id ? (updatesWhileSnoozed.get(item.issue_id) ?? 0) : 0}
-              onArchive={() => {
-                archive(item.id, inboxRowKey(item));
-                leaveIfOpen(item);
-              }}
+              onArchive={
+                isQuickCreatePendingItem(item)
+                  ? undefined
+                  : () => {
+                      archive(item.id, inboxRowKey(item));
+                      leaveIfOpen(item);
+                    }
+              }
               onUnsubscribe={
                 item.issue_id && unsubscribable(item)
                   ? () => {
@@ -234,10 +243,14 @@ export function InboxSection({
                     }
                   : undefined
               }
-              onSnooze={(until) => {
-                snooze(item, until);
-                leaveIfOpen(item);
-              }}
+              onSnooze={
+                isQuickCreatePendingItem(item)
+                  ? undefined
+                  : (until) => {
+                      snooze(item, until);
+                      leaveIfOpen(item);
+                    }
+              }
             />
           ))}
         </PanelList>
@@ -315,7 +328,7 @@ function InboxSectionActions({
     void archiveWithUndo(archive, archives, failed, takesOpen ? openRowKey : null);
     if (takesOpen) leave(openRowKey!, nextInboxRow(rows, openRowKey!, archives));
   };
-  const isRead = (item: InboxItem) => item.read === true;
+  const isRead = (item: InboxItem) => item.read === true && !isQuickCreatePendingItem(item);
   const isFinished = (item: InboxItem) => {
     const category = item.issue_status ? categoryOf(item.issue_status) : null;
     return category === "done" || category === "closed";
@@ -406,7 +419,7 @@ function InboxSectionActions({
           onClick={() =>
             archiveBatch(
               () => archiveAll.mutateAsync(),
-              () => true,
+              (item) => !isQuickCreatePendingItem(item),
               tInbox(($) => $.errors.archive_all_failed),
             )
           }
@@ -442,10 +455,10 @@ function InboxRow({
   settled: boolean;
   /** Notifications that arrived while the issue was snoozed. */
   updatesWhileSnoozed: number;
-  onArchive: () => void;
+  onArchive?: () => void;
   /** Unsubscribe & archive; only for issues that are not the viewer's own. */
   onUnsubscribe?: () => void;
-  onSnooze: (until: Date) => void;
+  onSnooze?: (until: Date) => void;
 }) {
   const { t } = useT("inbox");
   const typeLabels = useTypeLabels();
@@ -647,7 +660,7 @@ function InboxRow({
           />
         </HoverCardContent>
       </HoverCard>
-      {item.issue_id && !settled && (
+      {item.issue_id && !settled && onSnooze && (
         <InboxSnoozeMenu
           open={snoozeOpen}
           onOpenChange={setSnoozeOpen}
@@ -671,7 +684,7 @@ function InboxRow({
           }
         />
       )}
-      {!settled && (
+      {!settled && onArchive && (
         <TooltipHint label={archiveLabel}>
           <button
             type="button"
@@ -810,7 +823,7 @@ function InboxRowCard({
         <AppLink href={href} onNavigateInPlace={onOpen} className={buttonVariants({ size: "sm", variant: "secondary" })}>
           {t(($) => $.panels.work.inbox_open)}
         </AppLink>
-        {unread && (
+        {unread && !isQuickCreatePendingItem(item) && (
           <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => markRead.mutate(item.id)}>
             {tInbox(($) => $.context_menu.mark_read)}
           </Button>

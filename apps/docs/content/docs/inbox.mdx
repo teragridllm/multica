@@ -27,7 +27,7 @@ Common notifications include:
 - an issue or comment you created gets a reaction;
 - an agent run fails on an issue you subscribe to;
 - an issue is created in a project you subscribe to;
-- [creating an issue through an agent](/issues#create-with-agent) completes or fails;
+- [creating an issue through an agent](/issues#create-with-agent) shows a read-only "Creating…" row while it runs, then completes or fails;
 - an autopilot you subscribe to creates a new issue, or is paused after consecutive failures.
 
 Your own actions don't notify you. Multiple notifications on the same issue merge into one row; open it to see the issue's recent changes.
@@ -75,6 +75,8 @@ Both filters are optional and apply locally after fetching the active inbox. JSO
 ## Handle notifications
 
 Click a row to open its issue at the comment or app request the notification is about. The row stays lit while the issue is open, and clicking it again takes you back to that spot. Opening the issue marks the notification read, and the row stays in the list. Notifications without an issue, such as autopilot pauses and quick-create results, open on the Inbox page instead.
+
+While a quick-create run is still in flight, the Inbox shows a read-only "Creating…" row; it disappears once the issue is created.
 
 <InboxDemo />
 
