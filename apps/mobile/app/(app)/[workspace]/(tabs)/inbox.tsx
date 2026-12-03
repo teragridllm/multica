@@ -32,6 +32,7 @@ import { useT } from "@/lib/i18n";
 import {
   deduplicateInboxItems,
   getInboxNavigationTarget,
+  isQuickCreatePendingItem,
 } from "@/lib/inbox-display";
 
 export default function Inbox() {
@@ -59,7 +60,7 @@ export default function Inbox() {
     // Read on every opening: a read row can hide older unread notifications.
     // The mutation patches synchronously before iOS captures the source
     // snapshot for the native stack push transition.
-    markRead.mutate(item.id);
+    if (!isQuickCreatePendingItem(item)) markRead.mutate(item.id);
     const target = getInboxNavigationTarget(item, wsSlug, String(Date.now()));
     if (target) router.push(target);
   }, [markRead, wsSlug]);
@@ -148,6 +149,7 @@ export default function Inbox() {
               item={item}
               onPress={() => onPressItem(item)}
               onArchive={() => archive.mutate(item.id)}
+              disabled={isQuickCreatePendingItem(item)}
             />
           )}
           refreshing={isRefetching}

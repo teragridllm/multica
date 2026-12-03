@@ -51,6 +51,9 @@ var typeGroups = map[string]string{
 	"quick_create_done":        "",
 	"quick_create_failed":      "",
 	"quick_create_unconfirmed": "",
+	// Synthesized at inbox read time from agent_task_queue; never delivered
+	// through Deliver. Registered so the frontend type parity test stays honest.
+	"quick_create_pending":     "",
 	"autopilot_paused":         "",
 	"autopilot_quota_exceeded": "",
 	"children_done":            "",

@@ -55,6 +55,7 @@ const TYPE_KEY: Record<InboxItemType, string> = {
   quick_create_done: "type.quick_create_done",
   quick_create_failed: "type.quick_create_failed",
   quick_create_unconfirmed: "type.quick_create_unconfirmed",
+  quick_create_pending: "type.quick_create_pending",
   autopilot_paused: "type.autopilot_paused",
   autopilot_quota_exceeded: "type.autopilot_quota_exceeded",
   children_done: "type.children_done",

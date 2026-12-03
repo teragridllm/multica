@@ -25,7 +25,7 @@ export function InboxRowMenu({
   const { t } = useT("inbox");
   const actions = useInboxRowActions();
   const groups = useInboxItemActions(item, view, actions);
-  if (!actions) return null;
+  if (!actions || groups.length === 0) return null;
 
   return <RowActionsMenu label={t(($) => $.list.actions_aria)} groups={groups} />;
 }

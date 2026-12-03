@@ -449,3 +449,16 @@ JOIN LATERAL (
     LIMIT 1
 ) newest ON true
 ORDER BY g.snoozed_until ASC, g.issue_id;
+
+-- name: ListInFlightQuickCreateTasksForRequester :many
+-- Quick-create tasks still in flight for one requester, shaped for the inbox's
+-- read-time "creating" placeholder. Never written as inbox_item rows.
+SELECT q.id, q.agent_id, q.context, q.status, q.created_at
+FROM agent_task_queue q
+JOIN agent a ON a.id = q.agent_id
+WHERE a.workspace_id = sqlc.arg(workspace_id)
+  AND q.issue_id IS NULL
+  AND q.context->>'type' = 'quick_create'
+  AND q.context->>'requester_id' = sqlc.arg(requester_id)::text
+  AND q.status IN ('queued', 'dispatched', 'running', 'waiting_local_directory', 'deferred')
+ORDER BY q.created_at DESC, q.id DESC;

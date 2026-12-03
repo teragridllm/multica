@@ -238,6 +238,10 @@ func (h *Handler) ListInbox(w http.ResponseWriter, r *http.Request) {
 	for i, item := range items {
 		resp[i] = inboxRowToResponse(item)
 	}
+	if r.URL.Query().Get("include_pending_quick_create") == "1" {
+		resp = append(resp, h.quickCreatePendingRows(r.Context(), wsUUID, parseUUID(userID))...)
+		sortInboxResponses(resp)
+	}
 
 	writeJSON(w, http.StatusOK, resp)
 }

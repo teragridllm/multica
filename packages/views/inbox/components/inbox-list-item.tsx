@@ -14,6 +14,7 @@ import { InboxDetailLabel, useTypeLabels } from "./inbox-detail-label";
 import {
   getInboxDisplayTitle,
   isAutopilotQuotaNotice,
+  isQuickCreatePendingItem,
 } from "./inbox-display";
 import { useInboxContextMenu } from "./inbox-context-menu";
 import { useStatusLabel } from "../../issues/utils/status-label";
@@ -85,6 +86,7 @@ export function InboxListItem({
   const actionLabel = isArchivedView
     ? t(($) => $.list.unarchive_tooltip)
     : t(($) => $.list.archive_tooltip);
+  const isPending = isQuickCreatePendingItem(item);
   const actorType = item.actor_type ?? item.recipient_type;
   // The glyph is per CATEGORY, so it alone cannot tell "In Review" from a
   // custom "Human Review" — moving between two statuses of the same category
@@ -127,7 +129,7 @@ export function InboxListItem({
       // `select-none` mirrors what Base UI's own trigger used to merge in, so
       // right-clicking a row never starts a text selection.
       onContextMenu={
-        openContextMenu ? (e) => openContextMenu(item, e) : undefined
+        openContextMenu && !isPending ? (e) => openContextMenu(item, e) : undefined
       }
       className={`group flex w-full cursor-default select-none items-center gap-2.5 rounded-md px-2 py-2.5 text-left outline-none transition-colors focus-visible:ring-1 focus-visible:ring-ring ${
         isSelected
@@ -158,22 +160,24 @@ export function InboxListItem({
                 focus anywhere in the row so it is reachable by Tab. Touch has
                 neither, so it stays hidden on a pointer that cannot hover and
                 the compact menu below carries the same action. */}
-            <DeferredTooltip
-              content={actionLabel}
-              trigger={
-                <button
-                  type="button"
-                  aria-label={actionLabel}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onAction();
-                  }}
-                  className="hidden rounded-xs p-0.5 text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring [@media(hover:hover)]:group-hover:inline-flex [@media(hover:hover)]:group-focus-within:inline-flex"
-                >
-                  <ActionIcon className="h-3.5 w-3.5" />
-                </button>
-              }
-            />
+            {!isPending && (
+              <DeferredTooltip
+                content={actionLabel}
+                trigger={
+                  <button
+                    type="button"
+                    aria-label={actionLabel}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onAction();
+                    }}
+                    className="hidden rounded-xs p-0.5 text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring [@media(hover:hover)]:group-hover:inline-flex [@media(hover:hover)]:group-focus-within:inline-flex"
+                  >
+                    <ActionIcon className="h-3.5 w-3.5" />
+                  </button>
+                }
+              />
+            )}
             <InboxRowMenu item={item} view={view} />
           </div>
         </div>

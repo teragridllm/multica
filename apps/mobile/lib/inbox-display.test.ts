@@ -6,6 +6,8 @@ import {
   getInboxDisplayTitle,
   getInboxNavigationTarget,
   getInboxNoticeBody,
+  isInboxNotice,
+  isQuickCreatePendingItem,
   resolveTimelineHighlight,
 } from "./inbox-display";
 
@@ -78,6 +80,19 @@ describe("resolveTimelineHighlight", () => {
 
   it("leaves a task id with nothing posted unmatched", () => {
     expect(resolveTimelineHighlight([comment({ id: "comment-1" })], "task-1")).toBeNull();
+  });
+});
+
+describe("isInboxNotice", () => {
+  it("treats a pending quick-create row as a notice", () => {
+    expect(isInboxNotice("quick_create_pending")).toBe(true);
+  });
+});
+
+describe("isQuickCreatePendingItem", () => {
+  it("identifies the synthesized quick-create placeholder", () => {
+    expect(isQuickCreatePendingItem({ type: "quick_create_pending" })).toBe(true);
+    expect(isQuickCreatePendingItem({ type: "quick_create_done" })).toBe(false);
   });
 });
 
@@ -194,6 +209,17 @@ describe("getInboxNoticeBody", () => {
       pathname: "/[workspace]/inbox/[id]",
       params: { workspace: "acme", id: "inbox-1" },
     });
+  });
+
+  it("shows the original prompt for a pending quick-create row", () => {
+    const notice = item({
+      issue_id: null,
+      type: "quick_create_pending",
+      body: "Server fallback",
+      details: { original_prompt: "  Fix the\nflaky test  " },
+    });
+
+    expect(getInboxNoticeBody(notice)).toBe("Fix the flaky test");
   });
 
   it("keeps the server body when the name is missing, and other notices as they were", () => {

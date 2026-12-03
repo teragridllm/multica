@@ -50,10 +50,15 @@ interface Props {
   item: InboxItem;
   onPress: () => void;
   onArchive: () => void;
+  disabled?: boolean;
 }
 
-export function SwipeableInboxRow({ item, onPress, onArchive }: Props) {
+export function SwipeableInboxRow({ item, onPress, onArchive, disabled }: Props) {
   const ref = useRef<SwipeableMethods>(null);
+
+  if (disabled) {
+    return <InboxRow item={item} onPress={onPress} />;
+  }
 
   const fireArchive = () => {
     // Close first so the swipe spring doesn't fight the row's removal from

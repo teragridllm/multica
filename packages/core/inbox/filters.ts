@@ -52,6 +52,7 @@ const TYPE_GROUP: Partial<Record<InboxItemType, InboxTypeGroup>> = {
   task_failed: "run",
   agent_blocked: "run",
   agent_completed: "run",
+  quick_create_pending: "run",
 };
 
 export function inboxTypeGroup(type: string): InboxTypeGroup {

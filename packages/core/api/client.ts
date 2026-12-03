@@ -3210,7 +3210,7 @@ export class ApiClient {
 
   // Inbox
   async listInbox(signal?: AbortSignal): Promise<InboxItem[]> {
-    const raw = await this.fetch<unknown>("/api/inbox", { signal });
+    const raw = await this.fetch<unknown>("/api/inbox?include_pending_quick_create=1", { signal });
     return parseWithFallback(raw, InboxItemListSchema, EMPTY_INBOX_ITEMS, {
       endpoint: "GET /api/inbox",
     });

@@ -636,6 +636,59 @@ func (q *Queries) ListArchivedInboxItems(ctx context.Context, arg ListArchivedIn
 	return items, nil
 }
 
+const listInFlightQuickCreateTasksForRequester = `-- name: ListInFlightQuickCreateTasksForRequester :many
+SELECT q.id, q.agent_id, q.context, q.status, q.created_at
+FROM agent_task_queue q
+JOIN agent a ON a.id = q.agent_id
+WHERE a.workspace_id = $1
+  AND q.issue_id IS NULL
+  AND q.context->>'type' = 'quick_create'
+  AND q.context->>'requester_id' = $2::text
+  AND q.status IN ('queued', 'dispatched', 'running', 'waiting_local_directory', 'deferred')
+ORDER BY q.created_at DESC, q.id DESC
+`
+
+type ListInFlightQuickCreateTasksForRequesterParams struct {
+	WorkspaceID pgtype.UUID `json:"workspace_id"`
+	RequesterID string      `json:"requester_id"`
+}
+
+type ListInFlightQuickCreateTasksForRequesterRow struct {
+	ID        pgtype.UUID        `json:"id"`
+	AgentID   pgtype.UUID        `json:"agent_id"`
+	Context   []byte             `json:"context"`
+	Status    string             `json:"status"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+}
+
+// Quick-create tasks still in flight for one requester, shaped for the inbox's
+// read-time "creating" placeholder. Never written as inbox_item rows.
+func (q *Queries) ListInFlightQuickCreateTasksForRequester(ctx context.Context, arg ListInFlightQuickCreateTasksForRequesterParams) ([]ListInFlightQuickCreateTasksForRequesterRow, error) {
+	rows, err := q.db.Query(ctx, listInFlightQuickCreateTasksForRequester, arg.WorkspaceID, arg.RequesterID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListInFlightQuickCreateTasksForRequesterRow{}
+	for rows.Next() {
+		var i ListInFlightQuickCreateTasksForRequesterRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.AgentID,
+			&i.Context,
+			&i.Status,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listInboxItems = `-- name: ListInboxItems :many
 SELECT i.id, i.workspace_id, i.recipient_type, i.recipient_id, i.type, i.severity, i.issue_id, i.title, i.body, i.read, i.archived, i.created_at, i.actor_type, i.actor_id, i.details, i.section, i.snoozed_until, i.snoozed_at,
        iss.status AS issue_status,

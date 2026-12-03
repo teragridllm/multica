@@ -6,6 +6,7 @@ import {
   getQuickCreateOutcomeDetail,
   isAutopilotQuotaNotice,
   isQuickCreateOutcome,
+  isQuickCreatePendingItem,
   resolveDetailItem,
   stripQuickCreatePrefix,
 } from "./inbox-display";
@@ -103,6 +104,22 @@ describe("inbox display helpers", () => {
     expect(getInboxDisplayTitle(unconfirmedItem)).toBe(
       "File a bug about the flaky test",
     );
+  });
+
+  it("uses the server first-line title for the pending quick-create row", () => {
+    const pendingItem = item({
+      type: "quick_create_pending",
+      title: "Build a cat game",
+      issue_id: null,
+      details: { original_prompt: "Build a cat game\nwith Tailscale access" },
+    });
+
+    expect(getInboxDisplayTitle(pendingItem)).toBe("Build a cat game");
+  });
+
+  it("identifies the synthesized quick-create placeholder", () => {
+    expect(isQuickCreatePendingItem({ type: "quick_create_pending" })).toBe(true);
+    expect(isQuickCreatePendingItem({ type: "quick_create_done" })).toBe(false);
   });
 
   it("keeps paused autopilot title and body on the same server fallback path", () => {
